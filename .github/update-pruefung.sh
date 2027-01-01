@@ -22,11 +22,10 @@ while read -r k; do
 done < <(git ls-files '*.ts' '*.tsx' '*.js' '*.mjs' '*.py' | xargs grep -hoE "process\.env\.[A-Z][A-Z0-9_]+|environ(\.get\(|\[)[\"'][A-Z][A-Z0-9_]+" 2>/dev/null | grep -oE '[A-Z][A-Z0-9_]+$' | sort -u)
 run() { echo "::group::$d: $*"; "$@"; local c=$?; echo "::endgroup::"; if [ $c -ne 0 ]; then echo "::error::$d: '$*' fehlgeschlagen"; fail=1; fi; return $c; }
 has() { node -e 'process.exit((require("./package.json").scripts||{})[process.argv[1]]?0:1)' "$1"; }
-# npm 10.9.9 lehnt manche Lockfiles ab, die 10.9.0 (Server) und 11 annehmen
+# Die Lockfiles entstehen auf einem Mac mit legacy-peer-deps=true, streng passt manches nicht
 installieren() {
-  local v; for v in "" 10.9.0 11; do
-    if [ -z "$v" ]; then npm ci --no-audit --no-fund; else npx -y "npm@$v" ci --no-audit --no-fund; fi && return 0
-  done; return 1
+  npm ci --no-audit --no-fund && return 0
+  echo "zweiter Versuch mit legacy-peer-deps"; npm ci --legacy-peer-deps --no-audit --no-fund
 }
 found=0
 while read -r lock; do
